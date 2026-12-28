@@ -1,0 +1,112 @@
+Analyzed package.json:L1-42
+Analyzed README.md:L1-69
+Analyzed .env.example:L1-35
+Analyzed SevaChayan_fadac375.md:L1-150
+Ran list SevaChayan source and docs files
+Analyzed schema.sql:L1-61
+Analyzed extractionConfig.ts:L1-112
+Analyzed types.ts:L1-80
+Analyzed officialDirectory.ts:L1-45
+
+Here is the complete **SevaChayan Master Prompt**, **Verified Tech Stack**, and **Implementation Guide** matching your current codebase in [E:\sevachayan](file:///E:/sevachayan).
+
+---
+
+## 1. SevaChayan Master Prompt (Copy-Paste Specification)
+
+```text
+Build "SevaChayan — Merit Meets Moksha" (सेवा चयन ◆ সেবা চয়ন), a $0/month, ad-free Indian public-service recruitment radar deployed on Cloudflare Pages + Cloudflare Pages Functions + Neon Serverless PostgreSQL + GitHub Actions.
+
+1. BRAND, VISUAL SYSTEM & NAVIGATION
+- Civic colour palette: Saffron (#D96B08 / #EA580C), Civic Navy (#0B1F3A / #061325), India Green (#138808 / #15803D), Warm Gold (#D49B2A), on soft slate/white surfaces (#EDF2F8 / #FFFFFF).
+- Typography: Playfair Display (masthead), Plus Jakarta Sans (UI), IBM Plex Mono (tabular numbers/dates), Noto Sans Devanagari & Noto Sans Bengali.
+- Top Sticky Civic Header (TopCivicHeader.tsx):
+  - Tricolour top rule + circular SC emblem (sevachayan_emblem_sc_star.jpg) + 3-line wordmark ("SevaChayan", "सेवा चयन ◆ সেবা চয়ন", "Merit Meets Moksha").
+  - Right controls: "Set Job Alert" button + collapsible "Menu" drawer.
+  - Top Menu cards (citizen-only, 3-column grid):
+    1) Verified Vacancies
+    2) Sector Catalogue
+    3) User Manual (opens UserManualModal.tsx with 4-step citizen guide, Live Coverage vs Direct Portals/LIS explanation, and deadline badge legend)
+  - Menu transparency grids: Live Coverage (auto-synced portals by sector) and Direct Portals (interactive boards + dedicated LIS Library & Information Science filter).
+- Citizen Portal View (VacanciesPortalView.tsx):
+  - Hero split: value proposition + "Closing in 7 Days" urgent filter on left; 5:4 watercolor illustration with emblem overlay and compact navy live-stats band on right.
+  - 6 Sector cards: Central Govt, Railways, State Govt, Banking, PSU & Defense, Autonomous & Academic.
+  - Directory controls: Search (post/org/qualification), Location filter, Sort ("Soonest Deadline" / "Newest"), expandable VacancyCards, VacancyDetailDrawer with WhatsApp share & "Create Similar Alert", plus Official Direct Portals directory.
+- Footer (App.tsx):
+  - Public Service Verification Guarantee strip above footer.
+  - Footer navigation contains: User Manual, Workflow (VerificationProcessModal.tsx), Vacancies, Live Coverage, Direct Portals, and discreetly placed Curator tools ("Feed Radar & Extractor" and "Architecture & Export") — NOT in the top menu.
+
+2. SECURITY & CURATOR ACCESS CONTROL
+- Curator views ("workbench" and "architecture") and all mutating endpoints (POST /api/extract, POST /api/extract/publish, POST /api/feeds, PATCH/DELETE /api/feeds/:id, DELETE /api/vacancies/:id) MUST require ADMIN_SECRET via Authorization: Bearer or X-Admin-Secret checked with constant-time comparison (constantTimeEqual).
+- Clicking "Feed Radar & Extractor" or "Architecture & Export" opens CuratorAuthModal.tsx (verifies via POST /api/curator/verify); the unlocked secret stays in React memory only and auto-locks on browser refresh.
+- POST /api/feeds/sync accepts either CRON_SECRET or ADMIN_SECRET.
+
+3. SHARED CORE & EXTRACTION GUARDRAILS (src/shared/*)
+- Put feed catalog (feedCatalog.ts), extraction config/instructions/model filters (extractionConfig.ts), and sanitization/deduping utilities (vacancyUtils.ts) in runtime-agnostic modules shared by Cloudflare Pages Functions and local Node server.
+- AI Extraction (temperature 0.1, JSON output):
+  - Primary: Groq API (live model discovery preferring openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b, qwen/qwen3.6-27b, qwen/qwen3-32b, Llama 4).
+  - Fallback: Gemini API (preferring gemini-4-hydrogen, gemini-3.5-flash-lite, gemini-2.5-flash, gemini-2.5-flash-lite).
+- Strict extraction rules: prompt-injection defense, zero hallucination ("Not specified" if absent), exclude results/admit cards/answer keys/tenders/expired notices, enforce official .gov.in/.nic.in/.ac.in/.edu.in/.org.in/.res.in/.bank.in/PSU links (block blogs/aggregators), normalize last_date to YYYY-MM-DD or null.
+- Multi-layer deduplication: SHA-256 job_hash, canonical title + date + host PDF/Apply-Online normalization, semantic cross-feed near-duplicate detection (areVacanciesNearDuplicates, planVacancyCleanupAndDedupe), and automatic expiry pruning.
+
+4. DATABASE, AUTOMATION & ALERTS
+- Neon Serverless PostgreSQL schema (neon/schema.sql): vacancies, feed_sources, job_alerts.
+- GitHub Actions workflow (.github/workflows/auto-sync-radar.yml): runs every 6 hours (`0 */6 * * *`), calls POST /api/feeds/sync in paced round-robin batches (limit: 2, 12s sleep) using CRON_SECRET, dynamically sizing total batches from total_enabled_feeds.
+- Citizen Alerts: browser alerts scoped by owner_token, optional free email dispatch via Google Apps Script Gmail bridge (gmail-bridge.gs) or Resend, plus optional Google Group broadcast digest.
+```
+
+---
+
+## 2. Tech Stack Summary
+
+| Layer | Technology / File | Purpose |
+| :--- | :--- | :--- |
+| **Frontend UI** | React 19, TypeScript, Vite 8, Tailwind CSS v4, `lucide-react`, `motion` ([package.json](file:///E:/sevachayan/package.json)) | Responsive civic portal, drawers, modals, and curator views |
+| **Edge API Backend** | Cloudflare Pages Functions catch-all router ([functions/api/[[path]].ts](file:///E:/sevachayan/functions/api/%5B%5Bpath%5D%5D.ts)) | REST API (`/api/vacancies`, `/api/stats`, `/api/feeds`, `/api/feeds/sync`, `/api/extract`, `/api/alerts`, `/api/curator/verify`) |
+| **Shared Runtime-Agnostic Core** | [feedCatalog.ts](file:///E:/sevachayan/src/shared/feedCatalog.ts), [extractionConfig.ts](file:///E:/sevachayan/src/shared/extractionConfig.ts), [vacancyUtils.ts](file:///E:/sevachayan/src/shared/vacancyUtils.ts) | Single source of truth for feeds, AI prompts/models, URL safety, deduplication, and constant-time auth |
+| **Database** | Neon Serverless PostgreSQL via `@neondatabase/serverless` ([neon/schema.sql](file:///E:/sevachayan/neon/schema.sql)) | Stores `vacancies`, `feed_sources`, and `job_alerts` |
+| **AI Extraction** | Groq API (Primary) + Google Gemini API via `@google/genai` (Fallback) | Deterministic JSON extraction (`temperature: 0.1`) with live model selection |
+| **Scheduled Harvester** | GitHub Actions ([auto-sync-radar.yml](file:///E:/sevachayan/.github/workflows/auto-sync-radar.yml)) | Free 6-hour (`0 */6 * * *`) paced round-robin sync across enabled feeds |
+| **Email & Broadcast Alerts** | Google Apps Script ([gmail-bridge.gs](file:///E:/sevachayan/google-apps-script/gmail-bridge.gs)) / Resend / Google Groups | Free email alerts to matching subscribers + group digest |
+| **Local Dev / Optional Workers** | Express + SQLite/Postgres ([server.ts](file:///E:/sevachayan/server.ts)), Standalone Worker ([worker.ts](file:///E:/sevachayan/cloudflare/worker.ts)), Static mirror ([docs/index.html](file:///E:/sevachayan/docs/index.html)) | Local preview & optional deployment alternatives |
+
+---
+
+## 3. Implementation & Deployment Guide ($0 Stack)
+
+### Step 1 — Neon PostgreSQL Database
+1. Create a free project in Neon (`neon.tech`) and copy the **Pooled Connection String** (`DATABASE_URL`).
+2. *(Optional)* Run [neon/schema.sql](file:///E:/sevachayan/neon/schema.sql) in Neon SQL Editor — `/functions/api/[[path]].ts` also auto-bootstraps tables and initial feeds on first request.
+
+### Step 2 — AI & Alert Keys
+1. **Groq (`GROQ_API_KEY`):** Create a free API key at Groq Console (primary extraction engine).
+2. **Gemini (`GEMINI_API_KEY`, optional):** Add a Google AI Studio key for automatic fallback if Groq rate-limits or fails.
+3. **Free Email Bridge (optional):** Deploy [gmail-bridge.gs](file:///E:/sevachayan/google-apps-script/gmail-bridge.gs) as a Google Apps Script Web App (`WEBHOOK_SECRET` inside Script Properties), and record `GMAIL_WEBHOOK_URL` + `GMAIL_WEBHOOK_SECRET` (or configure `RESEND_API_KEY` + `ALERT_FROM_EMAIL`, plus `GOOGLE_GROUP_EMAIL` / `GOOGLE_GROUP_JOIN_URL`).
+
+### Step 3 — Cloudflare Pages Setup (Production)
+1. Connect your GitHub repo (`sevachayan`) to **Cloudflare Workers & Pages → Pages**:
+   - **Framework preset:** `React (Vite)`
+   - **Build command:** `npm run build`
+   - **Build output directory:** `dist`
+2. Under **Settings → Variables and Secrets → Production**, configure ([.env.example](file:///E:/sevachayan/.env.example) / [README.md](file:///E:/sevachayan/README.md)):
+   - `DATABASE_URL`
+   - `GROQ_API_KEY` *(and optional `GEMINI_API_KEY`)*
+   - `ADMIN_SECRET` *(letters & numbers, ≤32 chars — unlocks Curator tools in the website footer)*
+   - `CRON_SECRET` *(separate letters & numbers secret, 24–32 chars — authenticates GitHub Actions `/api/feeds/sync`)*
+   - Optional alert vars: `GMAIL_WEBHOOK_URL`, `GMAIL_WEBHOOK_SECRET`, `GOOGLE_GROUP_EMAIL`, `GOOGLE_GROUP_JOIN_URL`, `APP_URL`
+3. **Important:** After adding or changing any secret in Cloudflare Pages, go to **Deployments → `...` → Retry deployment** so the live worker loads the updated values.
+
+### Step 4 — GitHub Actions Auto-Sync Setup
+1. In GitHub **Settings → Secrets and variables → Actions → Repository secrets**, add **`CRON_SECRET`** matching Cloudflare Pages **Production** character-for-character.
+2. *(Optional)* Under **Variables**, add `APP_URL` if using a custom domain (defaults to `https://sevachayan.pages.dev`).
+3. Enable workflows in the **Actions** tab and run **SevaChayan Auto-Sync Radar → Run workflow** once to confirm 28/28 batches sync cleanly.
+
+### Step 5 — Updating & Deploying Code Changes (PowerShell)
+Whenever files in `E:\sevachayan` are modified, push them to trigger an automatic Cloudflare Pages rebuild:
+
+```powershell
+Set-Location E:\sevachayan
+git add .
+git commit -m "Describe your update"
+git push origin main
+```
